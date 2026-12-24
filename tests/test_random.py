@@ -17,6 +17,7 @@ from easy_leasy import (
     DstStretch,
     Hour,
     HourRange,
+    InTimezone,
     Month,
     Never,
     WeekDay,
@@ -25,6 +26,7 @@ from easy_leasy._base import BaseTimeSet
 
 STEP = timedelta(minutes=30)
 SCAN = timedelta(days=21)
+TIMEZONES = ["Europe/Paris", "America/New_York", "Asia/Beirut"]
 
 Oracle = Callable[[datetime], bool]
 
@@ -32,10 +34,10 @@ Oracle = Callable[[datetime], bool]
 def random_scalar(rng: random.Random) -> BaseTimeSet:
     match rng.randrange(8):
         case 0 | 1 | 2:
-            begin, end = sorted(rng.sample(range(48), 2))
+            begin, end = sorted(rng.sample(range(49), 2))
             return HourRange(
                 Hour(begin // 2, begin % 2 * 30),
-                Hour(end // 2, end % 2 * 30),
+                Hour(end // 2 % 24, end % 2 * 30),
                 dst_stretch=rng.choice(list(DstStretch)),
                 dst_stick=rng.choice(list(DstStick)),
             )
@@ -52,6 +54,10 @@ def random_scalar(rng: random.Random) -> BaseTimeSet:
 def random_expression(rng: random.Random, depth: int) -> tuple[BaseTimeSet, Oracle]:
     if depth == 0 or rng.random() < 0.15:
         scalar = random_scalar(rng)
+
+        if rng.random() < 0.3:
+            scalar = InTimezone(scalar, ZoneInfo(rng.choice(TIMEZONES)))
+
         return scalar, scalar.value_at
 
     a, oa = random_expression(rng, depth - 1)
@@ -76,7 +82,7 @@ def test_changes_match_scan(seed: int, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr("easy_leasy._base.CHANGE_SAFEGUARD", 500)
 
     rng = random.Random(seed)  # noqa: S311
-    tz = ZoneInfo(rng.choice(["Europe/Paris", "America/New_York", "Asia/Beirut"]))
+    tz = ZoneInfo(rng.choice(TIMEZONES))
     # Around the DST changes
     start = datetime(2024, rng.choice([3, 10]), rng.randint(1, 31), tzinfo=UTC)
     expression, oracle = random_expression(rng, depth=3)
