@@ -1,6 +1,6 @@
 [project]
 name = "easy-leasy"
-version = "1.1.0"
+version = "1.1.0rc1"
 description = "Easy Leasy is a time set manipulation library"
 readme = "README.md"
 license = "WTFPL"
@@ -24,7 +24,7 @@ dependencies = [
 [project.optional-dependencies]
 # There are only pre-built packages for Linux, others use the Python engine
 fast = [
-    "easy-leasy-rust==1.1.0; sys_platform == 'linux' and platform_python_implementation == 'CPython' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')",
+    "easy-leasy-rust==1.1.0rc1; sys_platform == 'linux' and platform_python_implementation == 'CPython' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')",
 ]
 
 [project.urls]

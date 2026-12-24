@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "easy-leasy-rust"
-version = "1.1.0"
+version = "1.1.0-rc1"
 dependencies = [
  "jiff",
  "pyo3",

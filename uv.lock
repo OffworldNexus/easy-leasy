@@ -145,7 +145,7 @@ wheels = [
 
 [[package]]
 name = "easy-leasy"
-version = "1.1.0"
+version = "1.1.0rc1"
 source = { editable = "." }
 dependencies = [
     { name = "lark" },
@@ -183,7 +183,7 @@ dev = [
 
 [[package]]
 name = "easy-leasy-rust"
-version = "1.1.0"
+version = "1.1.0rc1"
 source = { editable = "rust" }
 
 [[package]]

@@ -1,6 +1,6 @@
 [package]
 name = "easy-leasy-rust"
-version = "1.1.0"
+version = "1.1.0-rc1"
 edition = "2024"
 license = "WTFPL"
 description = "Rust engine for the easy-leasy Python package"

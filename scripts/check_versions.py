@@ -21,7 +21,8 @@ def main() -> None:
     [extra] = main_project["project"]["optional-dependencies"]["fast"]
     others = {
         "rust/pyproject.toml": rust_project["project"]["version"],
-        "rust/Cargo.toml": crate["package"]["version"],
+        # Cargo writes pre-releases as 1.0.0-rc1, and Python as 1.0.0rc1
+        "rust/Cargo.toml": crate["package"]["version"].replace("-", ""),
         "the fast extra": extra.split(";")[0].removeprefix("easy-leasy-rust=="),
     }
     wrong = {name: other for name, other in others.items() if other != version}

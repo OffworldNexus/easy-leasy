@@ -1,6 +1,6 @@
 [project]
 name = "easy-leasy-rust"
-version = "1.1.0"
+version = "1.1.0rc1"
 description = "Optional Rust engine for easy-leasy"
 readme = "README.md"
 license = "WTFPL"
