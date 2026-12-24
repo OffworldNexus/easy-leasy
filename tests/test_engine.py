@@ -108,6 +108,7 @@ class Weekend(WeekDay):
         return instant.weekday() >= 5
 
 
+@pytest.mark.fallback
 def test_fallback_to_python():
     """What the engine doesn't support works all the same."""
 

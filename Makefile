@@ -12,7 +12,7 @@ format:
 
 # Runs with both engines
 test:
-	uv run --extra fast pytest
+	EASY_LEASY_ENGINE=rust uv run --extra fast pytest
 	cd rust && cargo test
 
 benchmark:
