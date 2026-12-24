@@ -34,7 +34,7 @@ disables the Rust engine.
 
 Both packages are released together, with the same version:
 
-1. Change the version in `pyproject.toml` (twice, the `rust` extra has it too),
+1. Change the version in `pyproject.toml` (twice, the `fast` extra has it too),
    `rust/pyproject.toml` and `rust/Cargo.toml`. Then update the lock files with `uv lock`
    and `cargo update -p easy-leasy-rust` in `rust/`.
 2. Check with `python scripts/check_versions.py`, and merge it.

@@ -27,4 +27,4 @@ install = "pip install easy-leasy"
 name = "easy-leasy-rust"
 summary = "Optional engine which makes searches 10 to 30 times faster, pre-built for Linux on amd64 and arm64."
 formats = ["pypi"]
-install = "pip install \"easy-leasy[rust]\""
+install = "pip install \"easy-leasy[fast]\""

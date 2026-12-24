@@ -6,7 +6,7 @@ to 30 times less with the Rust engine.
 ## Rust engine
 
 ```bash
-pip install "easy-leasy[rust]"
+pip install "easy-leasy[fast]"
 ```
 
 It is used automatically once installed, and [gives the same results](how-it-works.md#two-engines).

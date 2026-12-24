@@ -44,7 +44,7 @@ p.previous_change(now)  # Since when?
 
 ```bash
 pip install easy-leasy            # or: uv add easy-leasy
-pip install "easy-leasy[rust]"    # with the Rust engine
+pip install "easy-leasy[fast]"    # with the Rust engine
 ```
 
 It needs Python 3.11 or newer.

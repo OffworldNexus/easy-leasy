@@ -12,11 +12,11 @@ format:
 
 # Runs with both engines
 test:
-	uv run --extra rust pytest
+	uv run --extra fast pytest
 	cd rust && cargo test
 
 benchmark:
-	uv run --extra rust python benchmarks/engines.py
+	uv run --extra fast python benchmarks/engines.py
 
 # Pinned, because what counts as a warning can change with each version
 ZENSICAL := uvx zensical==0.1.8
