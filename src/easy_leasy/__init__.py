@@ -22,6 +22,7 @@ from ._scalars import (
     WeekDay,
     WeekDayName,
 )
+from ._timezone import InTimezone
 
 __all__ = [
     "Always",
@@ -33,6 +34,7 @@ __all__ = [
     "DstStretch",
     "Hour",
     "HourRange",
+    "InTimezone",
     "Intersection",
     "Month",
     "MonthName",

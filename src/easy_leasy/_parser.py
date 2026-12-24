@@ -1,5 +1,6 @@
 from dataclasses import dataclass, fields
-from datetime import datetime
+from datetime import datetime, tzinfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from lark import Lark, Transformer, v_args
 
@@ -17,12 +18,19 @@ from ._scalars import (
     WeekDay,
     WeekDayName,
 )
+from ._timezone import InTimezone
 
 grammar = r"""
 start: statement* return_stmt
 
 statement: import_stmt
          | declaration
+         | timezone_stmt
+         | block
+
+block: "{" statement* "}"
+
+timezone_stmt: "timezone" "be" TIMEZONE
 
 import_stmt: "from" NAME "import" NAME
 
@@ -53,6 +61,7 @@ NUMBER.2: /\d+/
 ALWAYS.2: "always"
 NEVER.2: "never"
 NAME.1: /[a-zA-Z_][a-zA-Z0-9_]*/
+TIMEZONE: /[a-zA-Z0-9_+\-]+(\/[a-zA-Z0-9_+\-]+)*/
 
 %import common.WS
 %ignore WS
@@ -77,6 +86,18 @@ class ImportStatement:
 
 
 @dataclass
+class TimezoneStatement:
+    timezone: tzinfo
+
+
+@dataclass
+class Block:
+    """Limits the scope of a timezone, but not the one of variables."""
+
+    statements: list
+
+
+@dataclass
 class Reference(BaseTimeSet):
     """
     This does not aim at being actually used, it's just a reference that is
@@ -90,6 +111,29 @@ class Reference(BaseTimeSet):
 
     def value_at(self, instant: datetime) -> bool:
         raise NotImplementedError
+
+
+def _localize(value: BaseTimeSet, tz: tzinfo | None) -> BaseTimeSet:
+    """
+    Set the timezone of an expression.
+
+    It is set on each rule rather than on the expression as a whole, because the
+    references it contains have to keep the timezone of their own declaration.
+    """
+
+    if tz is None:
+        return value
+
+    if isinstance(value, Day | HourRange | Month | WeekDay):
+        return InTimezone(value, tz)
+
+    for f in fields(value):
+        x = getattr(value, f.name)
+
+        if isinstance(x, BaseTimeSet):
+            setattr(value, f.name, _localize(x, tz))
+
+    return value
 
 
 class EasyLeasyTransformer(Transformer):
@@ -186,6 +230,17 @@ class EasyLeasyTransformer(Transformer):
         return ImportStatement(ns, name)
 
     @v_args(inline=True)
+    def timezone_stmt(self, name: str):
+        try:
+            return TimezoneStatement(ZoneInfo(name))
+        except (ZoneInfoNotFoundError, ValueError, OSError):
+            msg = f"Unknown timezone {str(name)!r}."
+            raise ValueError(msg) from None
+
+    def block(self, statements):
+        return Block(statements)
+
+    @v_args(inline=True)
     def statement(self, val):
         return val
 
@@ -240,16 +295,45 @@ class EasyLeasyTransformer(Transformer):
                 msg = f"Unknown namespace {imp.namespace!r}."
                 raise ValueError(msg)
 
-    def start(self, statements):
-        variables = {}
+    def collect_variables(
+        self, statements: list, tz: tzinfo | None, variables: dict[str, BaseTimeSet]
+    ) -> tzinfo | None:
+        """
+        Collect the variables of a block and of the ones it contains, and give
+        the timezone of this block, which is by default the one around it.
+        """
+
+        timezones = [s.timezone for s in statements if isinstance(s, TimezoneStatement)]
+
+        if len(timezones) > 1:
+            msg = "The timezone can only be set once per block."
+            raise ValueError(msg)
+
+        if timezones:
+            tz = timezones[0]
 
         for stmt in statements:
             if isinstance(stmt, Declaration):
-                variables[stmt.name] = stmt.value
+                variables[stmt.name] = _localize(stmt.value, tz)
             elif isinstance(stmt, ImportStatement):
-                variables[stmt.name] = self.resolve_import(stmt)
-            elif isinstance(stmt, ReturnStatement):
-                return self.resolve_references(stmt.value, variables)
+                val = self.resolve_import(stmt)
+
+                # Python code can use this object elsewhere, don't alter it
+                if tz is not None and not isinstance(val, Constant):
+                    val = InTimezone(val, tz)
+
+                variables[stmt.name] = val
+            elif isinstance(stmt, Block):
+                self.collect_variables(stmt.statements, tz, variables)
+
+        return tz
+
+    def start(self, statements):
+        *statements, return_stmt = statements
+        variables = {}
+        tz = self.collect_variables(statements, None, variables)
+
+        return self.resolve_references(_localize(return_stmt.value, tz), variables)
 
 
 def parse_easy_leasy(

@@ -144,6 +144,7 @@ source = { editable = "." }
 dependencies = [
     { name = "lark" },
     { name = "python-dateutil" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 
 [package.dev-dependencies]
@@ -157,6 +158,7 @@ dev = [
 requires-dist = [
     { name = "lark", specifier = ">=1.2" },
     { name = "python-dateutil", specifier = ">=2.9" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 
 [package.metadata.requires-dev]

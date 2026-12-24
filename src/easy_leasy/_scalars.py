@@ -170,12 +170,22 @@ class HourRange(BaseTimeSet):
 
     @property
     def duration(self) -> relativedelta:
-        return relativedelta(
-            seconds=(self.hour_end.seconds() - self.hour_begin.seconds())
-        )
+        return relativedelta(seconds=self._duration_seconds)
+
+    @property
+    def _ends_at_midnight(self) -> bool:
+        """As an end, 00:00 is the midnight which closes the day."""
+
+        return self.hour_end == Hour(0, 0)
+
+    @property
+    def _duration_seconds(self) -> int:
+        end = 24 * 3600 if self._ends_at_midnight else self.hour_end.seconds()
+        return end - self.hour_begin.seconds()
 
     def __post_init__(self):
-        if not self.hour_end > self.hour_begin:
+        # For a whole day, there is Always
+        if self._duration_seconds <= 0 or self.hour_begin == self.hour_end:
             msg = "hour_end must be greater than hour_begin"
             raise ValueError(msg)
 
@@ -187,6 +197,7 @@ class HourRange(BaseTimeSet):
             microsecond=0,
         )
         dt_end = instant + relativedelta(
+            days=1 if self._ends_at_midnight else 0,
             hour=self.hour_end.hour,
             minute=self.hour_end.minute,
             second=0,
@@ -209,7 +220,7 @@ class HourRange(BaseTimeSet):
         utc_begin = dt_begin.astimezone(ZoneInfo("UTC"))
 
         dt_duration = (utc_end - utc_begin).total_seconds()
-        normal_duration = self.hour_end.seconds() - self.hour_begin.seconds()
+        normal_duration = self._duration_seconds
 
         if (
             dt_duration != normal_duration
@@ -229,7 +240,8 @@ class HourRange(BaseTimeSet):
         """Compute the range of a given day, with DST adjustments if required."""
 
         midnight = _midnight(day, tz)
-        next_midnight = _midnight(day + timedelta(days=1), tz)
+        next_day = day + timedelta(days=1)
+        next_midnight = _midnight(next_day, tz)
 
         # Adjustments are expensive but most days don't have a DST change
         if tz is None or midnight.utcoffset() != next_midnight.utcoffset():
@@ -239,7 +251,11 @@ class HourRange(BaseTimeSet):
             datetime.combine(
                 day, time(self.hour_begin.hour, self.hour_begin.minute), tz
             ),
-            datetime.combine(day, time(self.hour_end.hour, self.hour_end.minute), tz),
+            datetime.combine(
+                next_day if self._ends_at_midnight else day,
+                time(self.hour_end.hour, self.hour_end.minute),
+                tz,
+            ),
         )
 
     def _locate(self, instant: datetime) -> tuple[bool, datetime]:
