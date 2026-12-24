@@ -44,6 +44,17 @@ The `parse_easy_leasy` function takes two arguments: the expression to parse,
 and a dictionary of context variables which can either be a boolean or a
 `BaseTimeSet` object.
 
+## Rust engine
+
+Searches are 10 to 30 times faster with the optional Rust engine:
+
+```bash
+pip install "easy-leasy[fast]"
+```
+
+It is pre-built for Linux on amd64 and arm64, and used automatically. Results are
+the same, and other platforms use the Python engine.
+
 ## Language reference
 
 The language is simple and has 4 different statements:
@@ -150,7 +161,9 @@ with their own result to walk through the changes.
 
 The project is managed with [uv](https://docs.astral.sh/uv/):
 
-- `make test` runs the tests
+- `make test` runs the tests with both engines, it needs a Rust toolchain. Use
+  `uv run pytest` to only test the Python one
+- `make benchmark` compares the speed of both engines
 - `make clean` formats and lints the code
 
 ## Releasing
@@ -158,5 +171,6 @@ The project is managed with [uv](https://docs.astral.sh/uv/):
 Releases are published to PyPI by the `release.yml` GitHub workflow, through
 [trusted publishing](https://docs.pypi.org/trusted-publishers/):
 
-1. Bump the version with `uv version --bump <patch|minor|major>`, and merge it
+1. Bump the version of both packages, `scripts/check_versions.py` tells if one is
+   missing, and merge it
 2. Tag that commit as `v<version>` and push the tag

@@ -11,7 +11,10 @@ NOW = datetime(2024, 11, 8, 18, 45, tzinfo=ZoneInfo("Europe/Paris"))
 
 
 @pytest.fixture
-def count_events(monkeypatch: pytest.MonkeyPatch):
+def count_events(engine: str, monkeypatch: pytest.MonkeyPatch):
+    if engine != "python":
+        pytest.skip("Only the Python rules can be spied on")
+
     calls = []
 
     for cls in (Day, HourRange, Month, WeekDay):

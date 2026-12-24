@@ -21,6 +21,8 @@ jobs:
           enable-cache: false
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
+      - name: Check that both packages have the same version
+        run: uv run --locked python scripts/check_versions.py
 
   test:
     name: test (Python ${{ matrix.python-version }})
@@ -39,3 +41,79 @@ jobs:
           python-version: ${{ matrix.python-version }}
           enable-cache: false
       - run: uv run --locked pytest
+
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  # The release publishes these very wheels, once tested
+  wheels:
+    name: wheel (${{ matrix.arch }}, ${{ matrix.libc }})
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    strategy:
+      matrix:
+        arch: [x86_64, aarch64]
+        libc: [manylinux_2_28, musllinux_1_2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          target: ${{ matrix.arch }}
+          manylinux: ${{ matrix.libc }}
+          args: --release --locked --out dist --manifest-path rust/Cargo.toml
+      - name: Test on Alpine
+        if: matrix.libc == 'musllinux_1_2'
+        run: >
+          docker run --rm -v "$PWD:/src:ro" python:3.14-alpine sh -ec '
+          pip install -q /src/dist/*.whl pytest &&
+          cp -r /src /tmp/src && cd /tmp/src &&
+          pip install -q . &&
+          EASY_LEASY_ENGINE=rust python -m pytest -q'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheel-${{ matrix.arch }}-${{ matrix.libc }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  test-rust:
+    name: test with Rust (Python ${{ matrix.python-version }}, ${{ matrix.arch }})
+    needs: wheels
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wheel-${{ matrix.arch }}-manylinux_2_28
+          path: wheels
+      - run: uv sync --locked
+      - run: uv pip install wheels/*.whl
+      - run: uv run --no-sync pytest
+        env:
+          # Fails if Rust is missing, instead of skipping its tests
+          EASY_LEASY_ENGINE: rust

@@ -1,0 +1,29 @@
+[project]
+name = "easy-leasy-rust"
+version = "1.1.0"
+description = "Optional Rust engine for easy-leasy"
+readme = "README.md"
+license = "WTFPL"
+authors = [{ name = "Rémy Sanchez", email = "remy.sanchez@hyperthese.net" }]
+requires-python = ">=3.11"
+classifiers = [
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+]
+
+[project.urls]
+Documentation = "https://offworldnexus.github.io/easy-leasy/"
+Repository = "https://github.com/OffworldNexus/easy-leasy"
+
+[build-system]
+requires = ["maturin>=1.17,<2"]
+build-backend = "maturin"
+
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "Cargo.lock" },
+    { file = "src/**/*.rs" },
+]

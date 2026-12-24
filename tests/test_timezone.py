@@ -133,6 +133,7 @@ def test_timezone_set_twice():
         parse_easy_leasy("timezone be UTC timezone be Asia/Tokyo return mon")
 
 
+@pytest.mark.fallback
 def test_naive_datetime():
     p = parse_easy_leasy("timezone be UTC return mon")
 
