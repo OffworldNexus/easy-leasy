@@ -1,5 +1,4 @@
 from datetime import datetime
-
 from zoneinfo import ZoneInfo
 
 from easy_leasy import (

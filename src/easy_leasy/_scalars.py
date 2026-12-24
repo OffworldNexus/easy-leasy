@@ -3,10 +3,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum, auto
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from dateutil import tz as du_tz
 from dateutil.relativedelta import relativedelta
-from zoneinfo import ZoneInfo
 
 from ._base import BaseTimeSet
 
