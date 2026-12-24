@@ -1,14 +1,15 @@
 import calendar
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, time, timedelta, tzinfo
 from enum import Enum, auto
-from typing import Literal
+from typing import Literal, get_args
 from zoneinfo import ZoneInfo
 
 from dateutil import tz as du_tz
 from dateutil.relativedelta import relativedelta
 
 from ._base import BaseTimeSet
+from ._evaluation import to_utc
 
 WeekDayName = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 MonthName = Literal[
@@ -16,17 +17,13 @@ MonthName = Literal[
 ]
 
 
+_WEEKDAYS = {name: i for i, name in enumerate(get_args(WeekDayName))}
+_MONTHS = {name: i for i, name in enumerate(get_args(MonthName), start=1)}
+
+
 def _to_weekday(name: WeekDayName) -> int:
     try:
-        return {
-            "mon": 0,
-            "tue": 1,
-            "wed": 2,
-            "thu": 3,
-            "fri": 4,
-            "sat": 5,
-            "sun": 6,
-        }[name]
+        return _WEEKDAYS[name]
     except KeyError:
         msg = f"Unknown weekday: {name}"
         raise ValueError(msg) from None
@@ -34,23 +31,19 @@ def _to_weekday(name: WeekDayName) -> int:
 
 def _to_month(name: MonthName) -> int:
     try:
-        return {
-            "jan": 1,
-            "feb": 2,
-            "mar": 3,
-            "apr": 4,
-            "may": 5,
-            "jun": 6,
-            "jul": 7,
-            "aug": 8,
-            "sep": 9,
-            "oct": 10,
-            "nov": 11,
-            "dec": 12,
-        }[name]
+        return _MONTHS[name]
     except KeyError:
-        msg = f"Unknown weekday: {name}"
+        msg = f"Unknown month: {name}"
         raise ValueError(msg) from None
+
+
+def _midnight(day: date, tz: tzinfo | None) -> datetime:
+    return datetime(day.year, day.month, day.day, tzinfo=tz)
+
+
+def _add_months(year: int, month: int, months: int) -> tuple[int, int]:
+    years, month = divmod(month - 1 + months, 12)
+    return year + years, month + 1
 
 
 def _ensure_aware(dt: datetime) -> datetime:
@@ -65,18 +58,8 @@ class WeekDay(BaseTimeSet):
     day: WeekDayName
 
     def _next_event(self, instant: datetime) -> datetime | None:
-        target = _to_weekday(self.day)
-        day = instant.weekday()
-
-        if target == day:
-            return instant + relativedelta(
-                days=1, hour=0, minute=0, second=0, microsecond=0
-            )
-        else:
-            days_until_target = (target - day) % 7
-            return instant + relativedelta(
-                days=days_until_target, hour=0, minute=0, second=0, microsecond=0
-            )
+        days = (_to_weekday(self.day) - instant.weekday()) % 7
+        return _midnight(instant.date() + timedelta(days=days or 1), instant.tzinfo)
 
     def value_at(self, instant: datetime) -> bool:
         return instant.weekday() == _to_weekday(self.day)
@@ -92,35 +75,19 @@ class Day(BaseTimeSet):
             raise ValueError(msg)
 
     def _next_event(self, instant: datetime) -> datetime | None:
-        current_month = instant.month
-        current_year = instant.year
+        if instant.day == self.day:
+            return _midnight(instant.date() + timedelta(days=1), instant.tzinfo)
 
-        # Check if the day exists in the current month
-        _, last_day = calendar.monthrange(current_year, current_month)
+        year, month = instant.year, instant.month
 
-        if self.day > last_day:
-            # Move to the next month that has this day
-            while True:
-                instant += relativedelta(months=1, day=1)
-                _, last_day = calendar.monthrange(instant.year, instant.month)
-                if self.day <= last_day:
-                    break
+        if instant.day > self.day:
+            year, month = _add_months(year, month, 1)
 
-        target = instant.replace(
-            day=self.day, hour=0, minute=0, second=0, microsecond=0
-        )
+        # Skip the months that don't have this day
+        while self.day > calendar.monthrange(year, month)[1]:
+            year, month = _add_months(year, month, 1)
 
-        if target <= instant:
-            # If the target is in the past or present, move to the next month
-            target += relativedelta(months=1)
-            # Adjust for months that don't have this day
-            while target.day != self.day:
-                target += relativedelta(months=1)
-                target = target.replace(
-                    day=min(self.day, calendar.monthrange(target.year, target.month)[1])
-                )
-
-        return target
+        return datetime(year, month, self.day, tzinfo=instant.tzinfo)
 
     def value_at(self, instant: datetime) -> bool:
         return instant.day == self.day
@@ -131,23 +98,9 @@ class Month(BaseTimeSet):
     month: MonthName
 
     def _next_event(self, instant: datetime) -> datetime | None:
-        target = _to_month(self.month)
-        month = instant.month
-
-        if target == month:
-            return instant + relativedelta(
-                months=1, day=1, hour=0, minute=0, second=0, microsecond=0
-            )
-        else:
-            months_until_target = (target - month) % 12
-            return instant + relativedelta(
-                months=months_until_target,
-                day=1,
-                hour=0,
-                minute=0,
-                second=0,
-                microsecond=0,
-            )
+        months = (_to_month(self.month) - instant.month) % 12
+        year, month = _add_months(instant.year, instant.month, months or 1)
+        return datetime(year, month, 1, tzinfo=instant.tzinfo)
 
     def value_at(self, instant: datetime) -> bool:
         return instant.month == _to_month(self.month)
@@ -244,30 +197,51 @@ class HourRange(BaseTimeSet):
 
         return dt_begin, dt_end
 
-    def _next_event(self, instant: datetime) -> datetime:
-        dt_begin, dt_end = self._adjust_datetime_range(instant)
-        utc = ZoneInfo("UTC")
+    def _range_on(self, day: date, tz: tzinfo | None) -> tuple[datetime, datetime]:
+        """Compute the range of a given day, with DST adjustments if required."""
 
-        if dt_begin.astimezone(utc) <= instant.astimezone(utc) < dt_end.astimezone(utc):
-            return dt_end
-        elif instant.astimezone(utc) < dt_begin.astimezone(utc):
-            return dt_begin
-        else:
-            return instant + relativedelta(
-                days=1,
-                hour=self.hour_begin.hour,
-                minute=self.hour_begin.minute,
-                second=0,
-                microsecond=0,
-            )
+        midnight = _midnight(day, tz)
+        next_midnight = _midnight(day + timedelta(days=1), tz)
 
-    def value_at(self, instant: datetime) -> bool:
-        dt_begin, dt_end = self._adjust_datetime_range(instant)
-        utc = ZoneInfo("UTC")
+        # Adjustments are expensive but most days don't have a DST change
+        if tz is None or midnight.utcoffset() != next_midnight.utcoffset():
+            return self._adjust_datetime_range(midnight)
 
         return (
-            dt_begin.astimezone(utc) <= instant.astimezone(utc) < dt_end.astimezone(utc)
+            datetime.combine(
+                day, time(self.hour_begin.hour, self.hour_begin.minute), tz
+            ),
+            datetime.combine(day, time(self.hour_end.hour, self.hour_end.minute), tz),
         )
+
+    def _locate(self, instant: datetime) -> tuple[bool, datetime]:
+        """
+        Tell if the instant is within a range, and when this range ends or else
+        when the next one begins.
+
+        DST adjustments can push a range over midnight, on either side, so the
+        ranges of the surrounding days have to be considered as well.
+        """
+
+        utc_instant = to_utc(instant)
+        day = instant.date() - timedelta(days=1)
+
+        while True:
+            begin, end = self._range_on(day, instant.tzinfo)
+
+            if utc_instant < to_utc(end):
+                if utc_instant < to_utc(begin):
+                    return False, begin
+
+                return True, end
+
+            day += timedelta(days=1)
+
+    def _next_event(self, instant: datetime) -> datetime:
+        return self._locate(instant)[1]
+
+    def value_at(self, instant: datetime) -> bool:
+        return self._locate(instant)[0]
 
 
 @dataclass()

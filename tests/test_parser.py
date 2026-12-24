@@ -1,6 +1,8 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import pytest
+
 from easy_leasy import (
     Always,
     Complement,
@@ -127,3 +129,21 @@ def test_parser_case_1():
     dt = datetime(2024, 12, 25, 11, 45, tzinfo=tz)
     assert p.value_at(dt) is False
     assert p.next_change(dt) == datetime(2024, 12, 26, 9, 30, tzinfo=tz)
+
+
+def test_variable_named_like_a_field():
+    p = parse_easy_leasy("let a be when mon return (a | tue) & wed")
+    assert p.a.a == WeekDay("mon")
+
+
+@pytest.mark.parametrize(
+    "expr",
+    [
+        "let a be when a return a",
+        "let a be when a & mon return a",
+        "let foo be when bar | mon let bar be when ~foo return foo",
+    ],
+)
+def test_circular_reference(expr: str):
+    with pytest.raises(ValueError, match="Circular reference"):
+        parse_easy_leasy(expr)

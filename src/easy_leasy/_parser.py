@@ -192,6 +192,9 @@ class EasyLeasyTransformer(Transformer):
     def resolve_references(
         self, value: BaseTimeSet, variables: dict[str, BaseTimeSet]
     ) -> BaseTimeSet:
+        # Variables can be used several times, resolve each time set only once
+        resolved: set[int] = set()
+
         def _resolve(val: BaseTimeSet, path: list[str]) -> BaseTimeSet:
             while isinstance(val, Reference):
                 if val.name not in variables:
@@ -202,14 +205,19 @@ class EasyLeasyTransformer(Transformer):
                     msg = f"Circular reference to {val.name!r} through {path!r}."
                     raise ValueError(msg)
 
+                path = [*path, val.name]
                 val = variables[val.name]
+
+            if id(val) in resolved:
+                return val
 
             for f in fields(val):
                 x = getattr(val, f.name)
 
                 if isinstance(x, BaseTimeSet):
-                    x = _resolve(x, [*path, f.name])
-                    setattr(val, f.name, x)
+                    setattr(val, f.name, _resolve(x, path))
+
+            resolved.add(id(val))
 
             return val
 
