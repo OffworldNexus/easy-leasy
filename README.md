@@ -1,70 +1,90 @@
-# Easy Leasy
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/OffworldNexus/easy-leasy/develop/.github/brand/header-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/OffworldNexus/easy-leasy/develop/.github/brand/header-light.svg">
+  <img src="https://raw.githubusercontent.com/OffworldNexus/easy-leasy/develop/.github/brand/header-light.svg" alt="easy-leasy — Small bird. Always on time." width="960">
+</picture>
 
-[![CI](https://github.com/OffworldNexus/easy-leasy/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/OffworldNexus/easy-leasy/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/easy-leasy.svg)](https://pypi.org/project/easy-leasy/)
-[![Docs](https://img.shields.io/badge/docs-offworldnexus.github.io%2Feasy--leasy-blue.svg)](https://offworldnexus.github.io/easy-leasy/)
+<p align="center">
+  <a href="https://offworldnexus.github.io/easy-leasy/">Documentation</a> ·
+  <a href="https://offworldnexus.github.io/easy-leasy/language/">Language</a> ·
+  <a href="https://offworldnexus.github.io/easy-leasy/api/">Python API</a> ·
+  <a href="https://offworldnexus.github.io/easy-leasy/contributing/">Contribute</a> ·
+  <a href="https://pypi.org/project/easy-leasy/">PyPI</a>
+</p>
 
-Easy Leasy is a Python library for defining time-based rules and manipulating
-time sets.
+# Say when things are open. Know when that changes.
 
-The idea is to express easily things like "open from 9am to 5pm from Monday to
-Friday" as a single expression, and then use it both to know if a given time
-is in the time set, and to compute the next or previous time change.
+easy-leasy is a small language and Python library to describe periods of time, like "from
+9:30 to 18:30, Monday to Friday, except on Christmas". Write the rules once, then ask
+about any instant.
 
-## Usage
+| `value_at()` | `next_change()` | `previous_change()` |
+| --- | --- | --- |
+| Are we open? | Until when? | Since when? |
 
-You can use the `parse_easy_leasy` function to parse an expression into a
-`BaseTimeSet` object, which will allow you query that time set.
+## Getting started
 
-```python
-from easy_leasy import parse_easy_leasy
-from datetime import datetime
-from zoneinfo import ZoneInfo
-
-p = parse_easy_leasy(
-    """
-    from context import has_pr
-
-    let work_hour be when 9:30~13:30 | 14:30~18:30
-    let work_day be when mon | tue | wed | thu | fri
-    let business_hour be when work_hour & work_day
-
-    let xmas be when 25 & dec
-    let ny be when 1 & jan
-    let work be when 1 & may
-    let holiday be when xmas | ny | work
-
-    return business_hour - holiday
-    """,
-    dict(has_pr=True),
-)
-
-now = datetime.now(tz=ZoneInfo("Europe/Paris"))
-print(p.value_at(now))
-print(p.next_change(now))
+```bash
+pip install easy-leasy
 ```
 
-The `parse_easy_leasy` function takes two arguments: the expression to parse,
-and a dictionary of context variables which can either be a boolean or a
-`BaseTimeSet` object.
+```pycon
+>>> from datetime import datetime
+>>> from zoneinfo import ZoneInfo
+>>> from easy_leasy import parse_easy_leasy
+>>> shop = parse_easy_leasy("""
+...     let hours be when 9:30~13:30 | 14:30~18:30
+...     let days be when mon | tue | wed | thu | fri
+...     let holidays be when (25 & dec) | (1 & jan)
+...
+...     return (hours & days) - holidays
+... """)
+>>> christmas_eve = datetime(2024, 12, 24, 20, 0, tzinfo=ZoneInfo("Europe/Paris"))
+>>> shop.value_at(christmas_eve)
+False
+>>> print(shop.next_change(christmas_eve))
+2024-12-26 09:30:00+01:00
+```
+
+[Getting started](https://offworldnexus.github.io/easy-leasy/getting-started/) continues
+from there.
+
+## What you get
+
+- **Rules that read like rules**: hours, days and months, combined with `|`, `&`, `-` and
+  `~`. See the [language](https://offworldnexus.github.io/easy-leasy/language/).
+- **Values from your code**: expressions can import booleans and other time sets.
+- **Timezones and DST**: each rule can have its
+  [own timezone](https://offworldnexus.github.io/easy-leasy/timezones/), and hour ranges
+  survive the nights when the clock jumps.
+- **No scanning**: the search jumps from change to change. See
+  [how it works](https://offworldnexus.github.io/easy-leasy/how-it-works/).
 
 ## Rust engine
-
-Searches are 10 to 30 times faster with the optional Rust engine:
 
 ```bash
 pip install "easy-leasy[fast]"
 ```
 
-It is pre-built for Linux on amd64 and arm64, and used automatically. Results are
-the same, and other platforms use the Python engine.
+It makes most searches 10 to 30 times faster, with the same results:
 
-## Documentation
+| `next_change()` | Python | Rust |
+| --- | ---: | ---: |
+| Business hours | 132.7 µs | 9.2 µs |
+| Business hours minus 8 holidays | 234.2 µs | 18.2 µs |
+| February 29th at 9:00 | 330.9 µs | 11.4 µs |
 
-Everything is on [offworldnexus.github.io/easy-leasy](https://offworldnexus.github.io/easy-leasy/):
+It is pre-built for Linux on amd64 and arm64, and used automatically. Other platforms use
+the Python engine. See the
+[full benchmark](https://offworldnexus.github.io/easy-leasy/performance/).
 
-- [Getting started](https://offworldnexus.github.io/easy-leasy/getting-started/)
-- [Language](https://offworldnexus.github.io/easy-leasy/language/), and its
-  [timezones](https://offworldnexus.github.io/easy-leasy/timezones/)
-- [Python API](https://offworldnexus.github.io/easy-leasy/api/)
-- [Contributing](https://offworldnexus.github.io/easy-leasy/contributing/), including how to release
+## Development
+
+```bash
+make test       # Tests, with both engines
+make clean      # Formats and lints
+make docs-serve # Previews the documentation
+```
+
+[Contributing](https://offworldnexus.github.io/easy-leasy/contributing/) has the rest,
+including how to release.

@@ -13,6 +13,7 @@ repository = "https://github.com/OffworldNexus/easy-leasy"
 documentation = "https://offworldnexus.github.io/easy-leasy/"
 
 [brand]
+logo = "docs/brand/logo.svg"
 primary = "#0b111c"
 accent = "#b14d1c"
 background = "#f4efe3"

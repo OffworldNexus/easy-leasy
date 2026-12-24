@@ -26,13 +26,19 @@ nav = [
   { "Python API" = "api.md" },
   { "Performance" = "performance.md" },
   { "How it works" = "how-it-works.md" },
-  { "Contributing" = "contributing.md" },
+  { "Contributing" = [
+    "contributing.md",
+    { "Mascot" = "brand/mascot-artwork.md" },
+  ] },
 ]
 
 extra_css = ["stylesheets/extra.css"]
 
 [project.theme]
 language = "en"
+# `docs/stylesheets/extra.css` replaces it in the dark scheme
+logo = "brand/mascot-head-ink.svg"
+favicon = "brand/favicon.svg"
 features = [
   "announce.dismiss",
   "content.action.edit",

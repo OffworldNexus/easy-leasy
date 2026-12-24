@@ -6,6 +6,8 @@ hide:
 
 # Say when things are open. Know when that changes.
 
+![](brand/mascot.svg){ align=right width=260 }
+
 **easy-leasy is a small language to describe periods of time**, like "from 9:30 to
 18:30, Monday to Friday, except on Christmas". Write the rules once, then ask three
 questions about any instant: is it included, when does that change next, and when did

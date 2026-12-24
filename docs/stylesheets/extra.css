@@ -78,3 +78,13 @@
         min-width: max-content;
     }
 }
+
+/* The bird has dark parts, which need a light background */
+[data-md-color-scheme="slate"] .md-logo img {
+    content: url("../brand/mascot-head-paper.svg");
+}
+
+[data-md-color-scheme="slate"] img[src$="mascot.svg"] {
+    background: #f4efe3;
+    border-radius: 0.6rem;
+}
