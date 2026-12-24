@@ -2,6 +2,12 @@ version = 1
 revision = 5
 requires-python = ">=3.11"
 
+[manifest]
+members = [
+    "easy-leasy",
+    "easy-leasy-rust",
+]
+
 [[package]]
 name = "colorama"
 version = "0.4.6"
@@ -139,12 +145,17 @@ wheels = [
 
 [[package]]
 name = "easy-leasy"
-version = "1.0.1"
+version = "1.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "lark" },
     { name = "python-dateutil" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
+]
+
+[package.optional-dependencies]
+rust = [
+    { name = "easy-leasy-rust", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and platform_python_implementation == 'CPython' and sys_platform == 'linux'" },
 ]
 
 [package.dev-dependencies]
@@ -156,10 +167,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "easy-leasy-rust", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'rust'", editable = "rust" },
     { name = "lark", specifier = ">=1.2" },
     { name = "python-dateutil", specifier = ">=2.9" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
+provides-extras = ["rust"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -167,6 +180,11 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.8" },
 ]
+
+[[package]]
+name = "easy-leasy-rust"
+version = "1.1.0"
+source = { editable = "rust" }
 
 [[package]]
 name = "iniconfig"

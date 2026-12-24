@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from . import _engine
 from ._evaluation import Evaluation, Span, ValueGetter
 
 # Maximum number of steps to perform when searching for a change
@@ -61,7 +62,7 @@ class BaseTimeSet(ABC):
         changes, or None if there is none.
         """
 
-        return self._find_change(Evaluation(instant))
+        return self._find_change(instant, backwards=False)
 
     def previous_change(self, instant: datetime) -> datetime | None:
         """
@@ -69,9 +70,22 @@ class BaseTimeSet(ABC):
         which the value changed, or None if there is none.
         """
 
-        return self._find_change(Evaluation(instant, backwards=True))
+        return self._find_change(instant, backwards=True)
 
-    def _find_change(self, evaluation: Evaluation) -> datetime | None:
+    def _find_change(self, instant: datetime, *, backwards: bool) -> datetime | None:
+        if _engine.rust is not None:
+            change = _engine.rust.find_change(
+                self,
+                instant,
+                backwards=backwards,
+                max_steps=CHANGE_SAFEGUARD,
+                horizon=CHANGE_HORIZON,
+            )
+
+            if change is not NotImplemented:
+                return change
+
+        evaluation = Evaluation(instant, backwards=backwards)
         span = evaluation.span(self)
         start_value = span.value
 

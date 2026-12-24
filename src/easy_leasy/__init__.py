@@ -1,5 +1,7 @@
 """Easy leasy."""
 
+from ._engine import activate as _activate
+from ._engine import active_engine
 from ._operations import (
     Complement,
     Difference,
@@ -44,5 +46,8 @@ __all__ = [
     "Union",
     "WeekDay",
     "WeekDayName",
+    "active_engine",
     "parse_easy_leasy",
 ]
+
+_activate()

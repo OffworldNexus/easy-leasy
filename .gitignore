@@ -7,3 +7,5 @@ dist/
 
 *.py[co]
 .venv/
+target/
+*.so

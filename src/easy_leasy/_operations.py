@@ -2,6 +2,7 @@ from abc import abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
 
+from . import _engine
 from ._base import BaseTimeSet
 from ._evaluation import Evaluation, Span, ValueGetter, lookup_value
 
@@ -34,6 +35,12 @@ class Operation(BaseTimeSet):
         return None if reach is None else evaluation.instant_at(reach)
 
     def value_at(self, instant: datetime) -> bool:
+        if _engine.rust is not None:
+            value = _engine.rust.value_at(self, instant)
+
+            if value is not NotImplemented:
+                return value
+
         return lookup_value(self, instant)
 
 

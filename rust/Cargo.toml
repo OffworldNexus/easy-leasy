@@ -1,0 +1,22 @@
+[package]
+name = "easy-leasy-rust"
+version = "1.1.0"
+edition = "2024"
+license = "WTFPL"
+description = "Rust engine for the easy-leasy Python package"
+repository = "https://github.com/OffworldNexus/easy-leasy"
+publish = false
+
+[lib]
+name = "easy_leasy_rust"
+crate-type = ["cdylib"]
+
+[dependencies]
+# Timezones are provided by Python, so that both engines use the same data
+jiff = { version = "1.1", default-features = false, features = ["std"] }
+pyo3 = { version = "0.30", features = ["abi3-py311"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
