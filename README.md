@@ -1,176 +1,90 @@
-# Easy Leasy
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/OffworldNexus/easy-leasy/develop/.github/brand/header-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/OffworldNexus/easy-leasy/develop/.github/brand/header-light.svg">
+  <img src="https://raw.githubusercontent.com/OffworldNexus/easy-leasy/develop/.github/brand/header-light.svg" alt="easy-leasy — Small bird. Always on time." width="960">
+</picture>
 
-Easy Leasy is a Python library for defining time-based rules and manipulating
-time sets.
+<p align="center">
+  <a href="https://offworldnexus.github.io/easy-leasy/">Documentation</a> ·
+  <a href="https://offworldnexus.github.io/easy-leasy/language/">Language</a> ·
+  <a href="https://offworldnexus.github.io/easy-leasy/api/">Python API</a> ·
+  <a href="https://offworldnexus.github.io/easy-leasy/contributing/">Contribute</a> ·
+  <a href="https://pypi.org/project/easy-leasy/">PyPI</a>
+</p>
 
-The idea is to express easily things like "open from 9am to 5pm from Monday to
-Friday" as a single expression, and then use it both to know if a given time
-is in the time set, and to compute the next or previous time change.
+# Say when things are open. Know when that changes.
 
-## Usage
+easy-leasy is a small language and Python library to describe periods of time, like "from
+9:30 to 18:30, Monday to Friday, except on Christmas". Write the rules once, then ask
+about any instant.
 
-You can use the `parse_easy_leasy` function to parse an expression into a
-`BaseTimeSet` object, which will allow you query that time set.
+| `value_at()` | `next_change()` | `previous_change()` |
+| --- | --- | --- |
+| Are we open? | Until when? | Since when? |
 
-```python
-from easy_leasy import parse_easy_leasy
-from datetime import datetime
-from zoneinfo import ZoneInfo
+## Getting started
 
-p = parse_easy_leasy(
-    """
-    from context import has_pr
-
-    let work_hour be when 9:30~13:30 | 14:30~18:30
-    let work_day be when mon | tue | wed | thu | fri
-    let business_hour be when work_hour & work_day
-
-    let xmas be when 25 & dec
-    let ny be when 1 & jan
-    let work be when 1 & may
-    let holiday be when xmas | ny | work
-
-    return business_hour - holiday
-    """,
-    dict(has_pr=True),
-)
-
-now = datetime.now(tz=ZoneInfo("Europe/Paris"))
-print(p.value_at(now))
-print(p.next_change(now))
+```bash
+pip install easy-leasy
 ```
 
-The `parse_easy_leasy` function takes two arguments: the expression to parse,
-and a dictionary of context variables which can either be a boolean or a
-`BaseTimeSet` object.
+```pycon
+>>> from datetime import datetime
+>>> from zoneinfo import ZoneInfo
+>>> from easy_leasy import parse_easy_leasy
+>>> shop = parse_easy_leasy("""
+...     let hours be when 9:30~13:30 | 14:30~18:30
+...     let days be when mon | tue | wed | thu | fri
+...     let holidays be when (25 & dec) | (1 & jan)
+...
+...     return (hours & days) - holidays
+... """)
+>>> christmas_eve = datetime(2024, 12, 24, 20, 0, tzinfo=ZoneInfo("Europe/Paris"))
+>>> shop.value_at(christmas_eve)
+False
+>>> print(shop.next_change(christmas_eve))
+2024-12-26 09:30:00+01:00
+```
+
+[Getting started](https://offworldnexus.github.io/easy-leasy/getting-started/) continues
+from there.
+
+## What you get
+
+- **Rules that read like rules**: hours, days and months, combined with `|`, `&`, `-` and
+  `~`. See the [language](https://offworldnexus.github.io/easy-leasy/language/).
+- **Values from your code**: expressions can import booleans and other time sets.
+- **Timezones and DST**: each rule can have its
+  [own timezone](https://offworldnexus.github.io/easy-leasy/timezones/), and hour ranges
+  survive the nights when the clock jumps.
+- **No scanning**: the search jumps from change to change. See
+  [how it works](https://offworldnexus.github.io/easy-leasy/how-it-works/).
 
 ## Rust engine
-
-Searches are 10 to 30 times faster with the optional Rust engine:
 
 ```bash
 pip install "easy-leasy[fast]"
 ```
 
-It is pre-built for Linux on amd64 and arm64, and used automatically. Results are
-the same, and other platforms use the Python engine.
+It makes most searches 10 to 30 times faster, with the same results:
 
-## Language reference
+| `next_change()` | Python | Rust |
+| --- | ---: | ---: |
+| Business hours | 132.7 µs | 9.2 µs |
+| Business hours minus 8 holidays | 234.2 µs | 18.2 µs |
+| February 29th at 9:00 | 330.9 µs | 11.4 µs |
 
-The language is simple and has 4 different statements:
-
-- `from <namespace> import <name>`: import a variable from the context.
-- `let <name> be when <expression>`: declare a new variable `<name>` with the 
-  value of `<expression>`.
-- `timezone be <timezone>`: evaluate the rules in this timezone, see below.
-- `return <expression>`: return the value of `<expression>`.
-
-The only statement that is mandatory is `return`, which is the expression that
-will be evaluated to determine the value of the time set.
-
-Expressions are composed of the different types:
-
-- **Hour ranges**: `hour:minute~hour:minute`, within a day. A range can end at
-  midnight, for example `20:00~00:00`
-- **Days of the week**: `mon | tue | wed | thu | fri | sat | sun`
-- **Days of the month**: `1 | 2 | ... | 31`
-- **Months**: `jan | feb | ... | dec`
-- **Absolutes**: `always | never`
-
-These expressions can be combined using the same operators as the Python sets:
-
-- `|`: union
-- `&`: intersection
-- `-`: difference
-- `~`: complement
-
-### Timezones
-
-By default, rules are evaluated in the timezone of the `datetime` you provide.
-Use `timezone be` to choose another one, and a block to limit it to some of the
-variables:
-
-```
-timezone be Europe/Paris
-
-let work be when 9:00~18:00
-
-{
-    timezone be America/New_York
-    let night be when 20:00~00:00
-}
-
-return work - night
-```
-
-- The timezone applies to the whole block it is in, and to the blocks inside of it
-- Variables declared in a block can be used outside of it, and keep the timezone
-  of the place where they are declared
-- Results are still expressed in the timezone of the `datetime` you provide
-
-## API reference
-
-Everything is based on the `BaseTimeSet` class, which can also be used directly
-from Python.
-
-It has different implementations, which are:
-
-- `Always`: always true
-- `Never`: always false
-- `HourRange`: a range of hours
-- `Day`: a single day of the week
-- `WeekDay`: a single day of the month
-- `Month`: a single month
-- `Constant`: a constant value
-- `InTimezone`: evaluates another time set in a given timezone
-
-As they are subclasses of `BaseTimeSet`, they can be used with the standard
-Python set operators, for example:
-
-```python
-from easy_leasy import Always, Month
-
-p = Always() & Month("jan")
-```
-
-Once you have a `BaseTimeSet` object, you can use the `value_at`, `next_change`
-and `previous_change` methods to query the time set.
-
-```python
-from easy_leasy import Always
-from datetime import datetime
-from zoneinfo import ZoneInfo
-
-p = Always()
-
-# Check if the time set is true at a given instant
-p.value_at(datetime.now(tz=ZoneInfo("Europe/Paris")))
-
-# Get the next time change
-p.next_change(datetime.now(tz=ZoneInfo("Europe/Paris")))
-
-# Get the previous time change
-p.previous_change(datetime.now(tz=ZoneInfo("Europe/Paris")))
-```
-
-Both return `None` if the value never changes, and never return the instant you
-provided even if a change happens right there. This way you can call them again
-with their own result to walk through the changes.
+It is pre-built for Linux on amd64 and arm64, and used automatically. Other platforms use
+the Python engine. See the
+[full benchmark](https://offworldnexus.github.io/easy-leasy/performance/).
 
 ## Development
 
-The project is managed with [uv](https://docs.astral.sh/uv/):
+```bash
+make test       # Tests, with both engines
+make clean      # Formats and lints
+make docs-serve # Previews the documentation
+```
 
-- `make test` runs the tests with both engines, it needs a Rust toolchain. Use
-  `uv run pytest` to only test the Python one
-- `make benchmark` compares the speed of both engines
-- `make clean` formats and lints the code
-
-## Releasing
-
-Releases are published to PyPI by the `release.yml` GitHub workflow, through
-[trusted publishing](https://docs.pypi.org/trusted-publishers/):
-
-1. Bump the version of both packages, `scripts/check_versions.py` tells if one is
-   missing, and merge it
-2. Tag that commit as `v<version>` and push the tag
+[Contributing](https://offworldnexus.github.io/easy-leasy/contributing/) has the rest,
+including how to release.

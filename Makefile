@@ -1,4 +1,4 @@
-.PHONY: clean lint format test benchmark
+.PHONY: clean lint format test benchmark docs docs-serve
 
 clean: format lint
 
@@ -17,3 +17,12 @@ test:
 
 benchmark:
 	uv run --extra fast python benchmarks/engines.py
+
+# Pinned, because what counts as a warning can change with each version
+ZENSICAL := uvx zensical==0.1.8
+
+docs:
+	$(ZENSICAL) build --strict
+
+docs-serve:
+	$(ZENSICAL) serve
