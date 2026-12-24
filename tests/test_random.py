@@ -71,9 +71,9 @@ def random_expression(rng: random.Random, depth: int) -> tuple[BaseTimeSet, Orac
 
 
 @pytest.mark.parametrize("seed", range(60))
-def test_next_change_matches_scan(seed: int, monkeypatch: pytest.MonkeyPatch):
+def test_changes_match_scan(seed: int, monkeypatch: pytest.MonkeyPatch):
     # Plenty for the scanned period, and fast on expressions that never change
-    monkeypatch.setattr("easy_leasy._base.NEXT_CHANGE_SAFEGUARD", 500)
+    monkeypatch.setattr("easy_leasy._base.CHANGE_SAFEGUARD", 500)
 
     rng = random.Random(seed)  # noqa: S311
     tz = ZoneInfo(rng.choice(["Europe/Paris", "America/New_York", "Asia/Beirut"]))
@@ -96,6 +96,15 @@ def test_next_change_matches_scan(seed: int, monkeypatch: pytest.MonkeyPatch):
 
         if expected is None:
             assert actual is None or actual.astimezone(UTC) > instants[-1]
+        else:
+            assert actual is not None
+            assert actual.astimezone(UTC) == expected
+
+        expected = next((t for t in reversed(changes) if t < instant), None)
+        actual = expression.previous_change(local)
+
+        if expected is None:
+            assert actual is None or actual.astimezone(UTC) <= instants[0]
         else:
             assert actual is not None
             assert actual.astimezone(UTC) == expected

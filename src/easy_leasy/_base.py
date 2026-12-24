@@ -2,14 +2,14 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from ._evaluation import Evaluation, Span, ValueGetter, to_utc
+from ._evaluation import Evaluation, Span, ValueGetter
 
-# Maximum number of steps to perform when computing the next change
-NEXT_CHANGE_SAFEGUARD = 10_000
+# Maximum number of steps to perform when searching for a change
+CHANGE_SAFEGUARD = 10_000
 
 # The Gregorian calendar repeats itself every 400 years, a value which held for
 # that long will never change.
-NEXT_CHANGE_HORIZON = timedelta(days=146_097)
+CHANGE_HORIZON = timedelta(days=146_097)
 
 
 @dataclass
@@ -19,6 +19,14 @@ class BaseTimeSet(ABC):
         """
         Give an instant, strictly after the provided one, until which the value
         is guaranteed not to change. None means that it never changes.
+        """
+
+        raise NotImplementedError
+
+    def _previous_event(self, instant: datetime) -> datetime | None:
+        """
+        Give an instant, before the provided one or equal to it, since which the
+        value is guaranteed to be the same. None means that it always was.
         """
 
         raise NotImplementedError
@@ -33,13 +41,18 @@ class BaseTimeSet(ABC):
         return self.value_at(instant)
 
     def _span(self, evaluation: Evaluation) -> Span:
-        """Compute the current value and until when it holds."""
+        """Compute the current value and how far it holds."""
 
-        event = self._next_event(evaluation.instant)
+        instant = evaluation.instant
+
+        if evaluation.backwards:
+            event = self._previous_event(instant)
+        else:
+            event = self._next_event(instant)
 
         return Span(
-            self.value_at(evaluation.instant),
-            None if event is None else to_utc(event),
+            self.value_at(instant),
+            None if event is None else evaluation.distance_to(event),
         )
 
     def next_change(self, instant: datetime) -> datetime | None:
@@ -48,20 +61,30 @@ class BaseTimeSet(ABC):
         changes, or None if there is none.
         """
 
-        evaluation = Evaluation(instant)
+        return self._find_change(Evaluation(instant))
+
+    def previous_change(self, instant: datetime) -> datetime | None:
+        """
+        Find the last instant before the provided one (and different from it) at
+        which the value changed, or None if there is none.
+        """
+
+        return self._find_change(Evaluation(instant, backwards=True))
+
+    def _find_change(self, evaluation: Evaluation) -> datetime | None:
         span = evaluation.span(self)
         start_value = span.value
-        start = to_utc(instant)
 
-        for _ in range(NEXT_CHANGE_SAFEGUARD):
-            if span.until is None or span.until - start > NEXT_CHANGE_HORIZON:
+        for _ in range(CHANGE_SAFEGUARD):
+            if span.reach is None or span.reach > CHANGE_HORIZON:
                 return None
 
-            evaluation.move_to(span.until)
+            change = span.reach
+            evaluation.move_to(change)
             span = evaluation.span(self)
 
             if span.value != start_value:
-                return evaluation.instant
+                return evaluation.instant_at(change)
 
         return None
 

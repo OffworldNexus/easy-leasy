@@ -61,6 +61,11 @@ class WeekDay(BaseTimeSet):
         days = (_to_weekday(self.day) - instant.weekday()) % 7
         return _midnight(instant.date() + timedelta(days=days or 1), instant.tzinfo)
 
+    def _previous_event(self, instant: datetime) -> datetime | None:
+        days = (instant.weekday() - _to_weekday(self.day)) % 7
+        days = max(days - 1, 0)  # The day after the target, or the target itself
+        return _midnight(instant.date() - timedelta(days=days), instant.tzinfo)
+
     def value_at(self, instant: datetime) -> bool:
         return instant.weekday() == _to_weekday(self.day)
 
@@ -89,6 +94,23 @@ class Day(BaseTimeSet):
 
         return datetime(year, month, self.day, tzinfo=instant.tzinfo)
 
+    def _previous_event(self, instant: datetime) -> datetime | None:
+        if instant.day == self.day:
+            return _midnight(instant.date(), instant.tzinfo)
+
+        year, month = instant.year, instant.month
+
+        if instant.day < self.day:
+            year, month = _add_months(year, month, -1)
+
+        # Skip the months that don't have this day
+        while self.day > calendar.monthrange(year, month)[1]:
+            year, month = _add_months(year, month, -1)
+
+        end = date(year, month, self.day) + timedelta(days=1)
+
+        return _midnight(end, instant.tzinfo)
+
     def value_at(self, instant: datetime) -> bool:
         return instant.day == self.day
 
@@ -100,6 +122,12 @@ class Month(BaseTimeSet):
     def _next_event(self, instant: datetime) -> datetime | None:
         months = (_to_month(self.month) - instant.month) % 12
         year, month = _add_months(instant.year, instant.month, months or 1)
+        return datetime(year, month, 1, tzinfo=instant.tzinfo)
+
+    def _previous_event(self, instant: datetime) -> datetime | None:
+        months = (instant.month - _to_month(self.month)) % 12
+        months = max(months - 1, 0)  # The month after the target, or the target
+        year, month = _add_months(instant.year, instant.month, -months)
         return datetime(year, month, 1, tzinfo=instant.tzinfo)
 
     def value_at(self, instant: datetime) -> bool:
@@ -240,6 +268,22 @@ class HourRange(BaseTimeSet):
     def _next_event(self, instant: datetime) -> datetime:
         return self._locate(instant)[1]
 
+    def _previous_event(self, instant: datetime) -> datetime:
+        """Same as _locate(), but going through the days in reverse."""
+
+        utc_instant = to_utc(instant)
+        day = instant.date() + timedelta(days=1)
+
+        while True:
+            begin, end = self._range_on(day, instant.tzinfo)
+
+            if utc_instant >= to_utc(end):
+                return end
+            elif utc_instant >= to_utc(begin):
+                return begin
+
+            day -= timedelta(days=1)
+
     def value_at(self, instant: datetime) -> bool:
         return self._locate(instant)[0]
 
@@ -252,6 +296,9 @@ class Always(BaseTimeSet):
     def _next_event(self, instant: datetime) -> datetime | None:
         return None
 
+    def _previous_event(self, instant: datetime) -> datetime | None:
+        return None
+
 
 @dataclass()
 class Never(BaseTimeSet):
@@ -259,6 +306,9 @@ class Never(BaseTimeSet):
         return False
 
     def _next_event(self, instant: datetime) -> datetime | None:
+        return None
+
+    def _previous_event(self, instant: datetime) -> datetime | None:
         return None
 
 
@@ -270,4 +320,7 @@ class Constant(BaseTimeSet):
         return self.value
 
     def _next_event(self, instant: datetime) -> datetime | None:
+        return None
+
+    def _previous_event(self, instant: datetime) -> datetime | None:
         return None
