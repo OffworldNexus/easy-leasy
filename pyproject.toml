@@ -23,7 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # There are only pre-built packages for Linux, others use the Python engine
-rust = [
+fast = [
     "easy-leasy-rust==1.1.0; sys_platform == 'linux' and platform_python_implementation == 'CPython' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')",
 ]
 

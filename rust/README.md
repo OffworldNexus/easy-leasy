@@ -4,5 +4,5 @@ Optional Rust engine for [easy-leasy](https://github.com/OffworldNexus/easy-leas
 It has no API of its own, install it through the main package:
 
 ```bash
-pip install "easy-leasy[rust]"
+pip install "easy-leasy[fast]"
 ```

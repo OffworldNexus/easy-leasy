@@ -49,7 +49,7 @@ and a dictionary of context variables which can either be a boolean or a
 Searches are 10 to 30 times faster with the optional Rust engine:
 
 ```bash
-pip install "easy-leasy[rust]"
+pip install "easy-leasy[fast]"
 ```
 
 It is pre-built for Linux on amd64 and arm64, and used automatically. Results are

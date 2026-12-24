@@ -18,11 +18,11 @@ def main() -> None:
         for path in ("pyproject.toml", "rust/pyproject.toml", "rust/Cargo.toml")
     )
     version = main_project["project"]["version"]
-    [extra] = main_project["project"]["optional-dependencies"]["rust"]
+    [extra] = main_project["project"]["optional-dependencies"]["fast"]
     others = {
         "rust/pyproject.toml": rust_project["project"]["version"],
         "rust/Cargo.toml": crate["package"]["version"],
-        "the rust extra": extra.split(";")[0].removeprefix("easy-leasy-rust=="),
+        "the fast extra": extra.split(";")[0].removeprefix("easy-leasy-rust=="),
     }
     wrong = {name: other for name, other in others.items() if other != version}
 

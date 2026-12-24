@@ -12,8 +12,8 @@ format:
 
 # Runs with both engines
 test:
-	uv run --extra rust pytest
+	uv run --extra fast pytest
 	cd rust && cargo test
 
 benchmark:
-	uv run --extra rust python benchmarks/engines.py
+	uv run --extra fast python benchmarks/engines.py
