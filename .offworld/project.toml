@@ -1,0 +1,30 @@
+schema = 1
+slug = "easy-leasy"
+name = "easy-leasy"
+tagline = "Say when things are open. Know when that changes."
+description = "A small language and Python library for time sets. Write rules such as business hours minus holidays, then ask if a given instant is included, when that will change and when it last did, across timezones and DST changes."
+category = "Libraries"
+status = "stable"
+order = 60
+license = "WTFPL"
+
+[links]
+repository = "https://github.com/OffworldNexus/easy-leasy"
+documentation = "https://offworldnexus.github.io/easy-leasy/"
+
+[brand]
+primary = "#0b111c"
+accent = "#b14d1c"
+background = "#f4efe3"
+
+[[packages]]
+name = "easy-leasy"
+summary = "The Python library: the language, its parser and the search for the next and previous changes."
+formats = ["pypi"]
+install = "pip install easy-leasy"
+
+[[packages]]
+name = "easy-leasy-rust"
+summary = "Optional engine which makes searches 10 to 30 times faster, pre-built for Linux on amd64 and arm64."
+formats = ["pypi"]
+install = "pip install \"easy-leasy[rust]\""

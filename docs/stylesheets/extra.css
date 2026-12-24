@@ -1,0 +1,80 @@
+/*
+ * easy-leasy's palette. `primary` and `accent` are `custom` in
+ * `zensical.toml`, so these variables are the whole theme.
+ *
+ * These are the colours of https://offworld-nexus.app: night, paper and sun.
+ */
+
+:root {
+    /* Light scheme. */
+    --easy-leasy-primary: #0b111c;
+    --easy-leasy-accent: #9b4723;
+    --easy-leasy-ink: #161a20;
+    --easy-leasy-paper: #f4efe3;
+    --easy-leasy-surface: #fffcf5;
+    --easy-leasy-muted: #56616b;
+    --easy-leasy-primary-ink: #f1ece0;
+    --easy-leasy-accent-ink: #ffffff;
+}
+
+/* Dark scheme. */
+[data-md-color-scheme="slate"] {
+    --easy-leasy-primary: #121a26;
+    --easy-leasy-accent: #ffa20f;
+    --easy-leasy-ink: #f1ece0;
+    --easy-leasy-paper: #0b111c;
+    --easy-leasy-surface: #1a2330;
+    --easy-leasy-muted: #a5acb8;
+    --easy-leasy-primary-ink: #f1ece0;
+    --easy-leasy-accent-ink: #0b111c;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-md-color-scheme]) {
+        --easy-leasy-primary: #121a26;
+        --easy-leasy-accent: #ffa20f;
+        --easy-leasy-ink: #f1ece0;
+        --easy-leasy-paper: #0b111c;
+        --easy-leasy-surface: #1a2330;
+        --easy-leasy-muted: #a5acb8;
+        --easy-leasy-primary-ink: #f1ece0;
+        --easy-leasy-accent-ink: #0b111c;
+    }
+}
+
+/* Theme mapping, in the variable names the theme reads. */
+[data-md-color-scheme="default"],
+[data-md-color-scheme="slate"] {
+    --md-primary-fg-color: var(--easy-leasy-primary);
+    --md-primary-fg-color--light: var(--easy-leasy-primary);
+    --md-primary-fg-color--dark: var(--easy-leasy-primary);
+    --md-primary-bg-color: var(--easy-leasy-primary-ink);
+
+    --md-accent-fg-color: var(--easy-leasy-accent);
+    --md-accent-bg-color: var(--easy-leasy-accent-ink);
+
+    --md-default-bg-color: var(--easy-leasy-paper);
+    --md-default-fg-color: var(--easy-leasy-ink);
+    --md-default-fg-color--light: var(--easy-leasy-muted);
+    --md-code-bg-color: var(--easy-leasy-surface);
+    --md-code-fg-color: var(--easy-leasy-ink);
+    --md-typeset-color: var(--easy-leasy-ink);
+    --md-typeset-a-color: var(--easy-leasy-accent);
+    --md-footer-bg-color: var(--easy-leasy-primary);
+    --md-footer-fg-color: var(--easy-leasy-primary-ink);
+}
+
+/* On a phone a wide table is wider than the viewport; let it scroll in place
+   rather than stretching the whole page. */
+@media screen and (max-width: 44.9375em) {
+    .md-typeset__table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        padding-bottom: 0.2rem;
+    }
+
+    .md-typeset__table table:not([class]) {
+        min-width: max-content;
+    }
+}
