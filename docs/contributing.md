@@ -25,10 +25,13 @@ The project uses [uv](https://docs.astral.sh/uv/). You also need a
 | `src/easy_leasy/_engine.py` | The bridge to the Rust engine |
 | `rust/` | The Rust engine, published as `easy-leasy-rust` |
 | `docs/` | This documentation, whose Python examples are run by the tests |
+| `docs/brand/` | The [mascot](brand/mascot-artwork.md) |
 
-A change of behaviour has to be made in both engines. If the Rust engine needs something
-new from Python, or the other way around, increase `PROTOCOL` on both sides: a mismatch
-disables the Rust engine.
+A change of behaviour has to be made in both engines. All the tests run with both, and a
+test fails if Rust lets Python do the work, unless it has the `fallback` marker.
+
+If the Rust engine needs something new from Python, or the other way around, increase
+`PROTOCOL` on both sides: a mismatch disables the Rust engine.
 
 ## Release
 

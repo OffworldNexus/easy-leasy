@@ -10,7 +10,21 @@ ROOT = Path(__file__).parent.parent
 PAGES = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
 
 
-@pytest.mark.parametrize("page", PAGES, ids=lambda page: page.name)
+# Defines a time set, which Rust can't run
+FALLBACK = {"api.md"}
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        pytest.param(
+            page,
+            id=page.name,
+            marks=[pytest.mark.fallback] if page.name in FALLBACK else [],
+        )
+        for page in PAGES
+    ],
+)
 def test_examples(page: Path):
     source = page.read_text()
     blocks = re.findall(r"^```pycon.*?\n(.*?)^```", source, re.MULTILINE | re.DOTALL)

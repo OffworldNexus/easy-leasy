@@ -92,6 +92,48 @@ True
 2024-11-08 01:00:00+01:00
 ```
 
+## Write your own time set
+
+Inherit from `BaseTimeSet` to cover what the library can't express, such as the two
+hours which follow an event:
+
+```pycon
+>>> from dataclasses import dataclass
+>>> from datetime import timedelta
+>>> from easy_leasy import parse_easy_leasy
+>>> from easy_leasy._base import BaseTimeSet
+>>> @dataclass
+... class After(BaseTimeSet):
+...     event: datetime
+...     duration: timedelta
+...
+...     def value_at(self, instant):
+...         return self.event <= instant < self.event + self.duration
+...
+...     def _next_event(self, instant):
+...         for bound in (self.event, self.event + self.duration):
+...             if instant < bound:
+...                 return bound
+>>> deployed = After(
+...     datetime(2024, 11, 7, 17, 0, tzinfo=ZoneInfo("UTC")), timedelta(hours=2)
+... )
+>>> preview = parse_easy_leasy(
+...     "from context import deployed return deployed | 9:00~18:00",
+...     {"deployed": deployed},
+... )
+>>> print(preview.next_change(now))
+2024-11-07 20:00:00+01:00
+```
+
+- `value_at(instant)` tells if the instant is included
+- `_next_event(instant)` gives a later instant until which the value can't change, or
+  `None` if it never changes again
+- `_previous_event(instant)` is the reverse: an instant since which the value is the same,
+  at the latest the provided one. It is only needed to use `previous_change()`
+
+The Rust engine can't run such classes, so expressions which contain one are entirely
+computed in Python.
+
 ## Check the engine
 
 ### `active_engine()`

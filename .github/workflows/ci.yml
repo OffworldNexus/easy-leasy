@@ -83,8 +83,7 @@ jobs:
           pip install -q /src/dist/*.whl pytest &&
           cp -r /src /tmp/src && cd /tmp/src &&
           pip install -q . &&
-          python -c "import easy_leasy; assert easy_leasy.active_engine() == \"rust\"" &&
-          python -m pytest -q'
+          EASY_LEASY_ENGINE=rust python -m pytest -q'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheel-${{ matrix.arch }}-${{ matrix.libc }}
@@ -114,6 +113,7 @@ jobs:
           path: wheels
       - run: uv sync --locked
       - run: uv pip install wheels/*.whl
-      - name: Check that the engine is in use
-        run: uv run --no-sync python -c 'import easy_leasy; assert easy_leasy.active_engine() == "rust"'
       - run: uv run --no-sync pytest
+        env:
+          # Fails if Rust is missing, instead of skipping its tests
+          EASY_LEASY_ENGINE: rust

@@ -17,7 +17,8 @@ It is used automatically once installed, and [gives the same results](how-it-wor
 - Set the `EASY_LEASY_ENGINE=python` environment variable to disable it. Use
   [`active_engine()`](api.md#check-the-engine) to know which one is used.
 
-The parser is the same in both cases, so parsing isn't faster.
+Expressions which contain [your own time sets](api.md#write-your-own-time-set) always use
+Python. The parser is the same in both cases, so parsing isn't faster.
 
 ## Python and Rust compared
 
