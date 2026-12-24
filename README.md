@@ -92,7 +92,7 @@ Python set operators, for example:
 ```python
 from easy_leasy import Always, Month
 
-p = Always() & Month('jan')
+p = Always() & Month("jan")
 ```
 
 Once you have a `BaseTimeSet` object, you can use the `value_at` and
@@ -111,3 +111,18 @@ p.value_at(datetime.now(tz=ZoneInfo("Europe/Paris")))
 # Get the next time change
 p.next_change(datetime.now(tz=ZoneInfo("Europe/Paris")))
 ```
+
+## Development
+
+The project is managed with [uv](https://docs.astral.sh/uv/):
+
+- `make test` runs the tests
+- `make clean` formats and lints the code
+
+## Releasing
+
+Releases are published to PyPI by the `release.yml` GitHub workflow, through
+[trusted publishing](https://docs.pypi.org/trusted-publishers/):
+
+1. Bump the version with `uv version --bump <patch|minor|major>`, and merge it
+2. Tag that commit as `v<version>` and push the tag

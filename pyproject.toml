@@ -1,27 +1,38 @@
-[tool.poetry]
+[project]
 name = "easy-leasy"
 version = "1.0.1"
 description = "Easy Leasy is a time set manipulation library"
-authors = ["Rémy Sanchez <remy.sanchez@hyperthese.net>"]
-license = "WTFPL"
 readme = "README.md"
-packages = [
-    { include = "easy_leasy", from = "src" }
+license = "WTFPL"
+authors = [{ name = "Rémy Sanchez", email = "remy.sanchez@hyperthese.net" }]
+requires-python = ">=3.11"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Typing :: Typed",
+]
+dependencies = [
+    "lark>=1.2",
+    "python-dateutil>=2.9",
 ]
 
-[tool.poetry.dependencies]
-python = "^3.10"
-python-dateutil = "*"
-lark = "*"
+[project.urls]
+Repository = "https://github.com/xowap/easy-leasy"
 
-[tool.poetry.group.dev.dependencies]
-pytest = "*"
-ruff = "*"
-coverage = "*"
+[dependency-groups]
+dev = [
+    "coverage>=7.18.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
 
 [tool.ruff.lint]
 select = [
@@ -48,7 +59,7 @@ select = [
     "T20",  # no print
     "PT",  # pytest
     "SLOT",  # slots
-    "TCH",  # type checking blocks
+    "TC",  # type checking blocks
     "PTH",  # Use pathlib
     "FIX",  # Don't allow not done stuff in code
     "ERA",  # Don't comment code

@@ -1,7 +1,10 @@
 clean: format lint
 
 lint:
-	poetry run ruff check --fix .
+	uv run ruff check --fix .
 
 format:
-	poetry run ruff format .
+	uv run ruff format .
+
+test:
+	uv run pytest
