@@ -59,6 +59,16 @@ def test_day():
     assert d.value_at(dt) is True
 
 
+def test_day_end():
+    tz = ZoneInfo("Europe/Paris")
+    dt = datetime(2024, 12, 25, 11, 0, tzinfo=tz)
+    assert Day(25).next_change(dt) == datetime(2024, 12, 26, tzinfo=tz)
+
+    # No 31st in november
+    dt = datetime(2024, 11, 1, tzinfo=tz)
+    assert Day(31).next_change(dt) == datetime(2024, 12, 31, tzinfo=tz)
+
+
 def test_month():
     tz = ZoneInfo("Europe/Paris")
 
@@ -341,3 +351,19 @@ def test_constant():
     tz = ZoneInfo("Europe/Paris")
     assert c.value_at(datetime.now(tz=tz)) is True
     assert c.next_change(datetime.now(tz=tz)) is None
+
+
+def test_dst_range_starts_earlier_than_usual():
+    tz = ZoneInfo("Europe/Paris")
+    hr = HourRange(Hour(1, 30), Hour(3, 30), dst_stick=DstStick.STICK_TO_END)
+    dt = datetime(2024, 3, 30, 12, 0, tzinfo=tz)
+    assert hr.next_change(dt) == datetime(2024, 3, 31, 0, 30, tzinfo=tz)
+
+
+def test_dst_range_pushed_over_midnight():
+    tz = ZoneInfo("Europe/Paris")
+    hr = HourRange(Hour(1, 30), Hour(23, 30))
+    dt = datetime(2024, 3, 31, 12, 0, tzinfo=tz)
+    assert hr.next_change(dt) == datetime(2024, 4, 1, 0, 30, tzinfo=tz)
+    assert hr.value_at(datetime(2024, 4, 1, 0, 15, tzinfo=tz)) is True
+    assert hr.value_at(datetime(2024, 4, 1, 0, 30, tzinfo=tz)) is False

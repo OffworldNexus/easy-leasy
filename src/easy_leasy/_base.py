@@ -1,42 +1,69 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
-# Maximum number of iterations to perform when computing the next change
-NEXT_CHANGE_SAFEGUARD = 1_000
+from ._evaluation import Evaluation, Span, ValueGetter, to_utc
 
+# Maximum number of steps to perform when computing the next change
+NEXT_CHANGE_SAFEGUARD = 10_000
 
-def safeguard(n: int):
-    def _safeguard(val):
-        nonlocal n
-        n -= 1
-
-        if n < 0:
-            return None
-
-        return val
-
-    return _safeguard
+# The Gregorian calendar repeats itself every 400 years, a value which held for
+# that long will never change.
+NEXT_CHANGE_HORIZON = timedelta(days=146_097)
 
 
 @dataclass
 class BaseTimeSet(ABC):
     @abstractmethod
     def _next_event(self, instant: datetime) -> datetime | None:
+        """
+        Give an instant, strictly after the provided one, until which the value
+        is guaranteed not to change. None means that it never changes.
+        """
+
         raise NotImplementedError
 
     @abstractmethod
     def value_at(self, instant: datetime) -> bool:
         raise NotImplementedError
 
-    def next_change(self, instant: datetime) -> datetime | None:
-        start_value = self.value_at(instant)
-        s = safeguard(NEXT_CHANGE_SAFEGUARD)
-        new_instant = instant
+    def _value(self, instant: datetime, get: ValueGetter) -> bool:
+        """Same as value_at(), but operations use get() to read their operands."""
 
-        while s(new_instant := self._next_event(new_instant)):
-            if start_value != self.value_at(new_instant):
-                return new_instant
+        return self.value_at(instant)
+
+    def _span(self, evaluation: Evaluation) -> Span:
+        """Compute the current value and until when it holds."""
+
+        event = self._next_event(evaluation.instant)
+
+        return Span(
+            self.value_at(evaluation.instant),
+            None if event is None else to_utc(event),
+        )
+
+    def next_change(self, instant: datetime) -> datetime | None:
+        """
+        Find the first instant after the provided one at which the value
+        changes, or None if there is none.
+        """
+
+        evaluation = Evaluation(instant)
+        span = evaluation.span(self)
+        start_value = span.value
+        start = to_utc(instant)
+
+        for _ in range(NEXT_CHANGE_SAFEGUARD):
+            if span.until is None or span.until - start > NEXT_CHANGE_HORIZON:
+                return None
+
+            evaluation.move_to(span.until)
+            span = evaluation.span(self)
+
+            if span.value != start_value:
+                return evaluation.instant
+
+        return None
 
     def __or__(self, other) -> "BaseTimeSet":
         from ._operations import Union
