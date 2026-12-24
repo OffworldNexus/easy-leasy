@@ -5,7 +5,7 @@ time sets.
 
 The idea is to express easily things like "open from 9am to 5pm from Monday to
 Friday" as a single expression, and then use it both to know if a given time
-is in the time set, and to compute the next time change.
+is in the time set, and to compute the next or previous time change.
 
 ## Usage
 
@@ -95,8 +95,8 @@ from easy_leasy import Always, Month
 p = Always() & Month("jan")
 ```
 
-Once you have a `BaseTimeSet` object, you can use the `value_at` and
-`next_change` methods to query the time set.
+Once you have a `BaseTimeSet` object, you can use the `value_at`, `next_change`
+and `previous_change` methods to query the time set.
 
 ```python
 from easy_leasy import Always
@@ -110,7 +110,14 @@ p.value_at(datetime.now(tz=ZoneInfo("Europe/Paris")))
 
 # Get the next time change
 p.next_change(datetime.now(tz=ZoneInfo("Europe/Paris")))
+
+# Get the previous time change
+p.previous_change(datetime.now(tz=ZoneInfo("Europe/Paris")))
 ```
+
+Both return `None` if the value never changes, and never return the instant you
+provided even if a change happens right there. This way you can call them again
+with their own result to walk through the changes.
 
 ## Development
 

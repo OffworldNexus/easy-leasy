@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from ._base import BaseTimeSet
-from ._evaluation import Evaluation, Span, ValueGetter, from_utc, lookup_value
+from ._evaluation import Evaluation, Span, ValueGetter, lookup_value
 
 
 @dataclass
@@ -22,8 +22,16 @@ class Operation(BaseTimeSet):
         raise NotImplementedError
 
     def _next_event(self, instant: datetime) -> datetime | None:
-        until = Evaluation(instant).span(self).until
-        return None if until is None else from_utc(until, instant.tzinfo)
+        evaluation = Evaluation(instant)
+        reach = evaluation.span(self).reach
+        return None if reach is None else evaluation.instant_at(reach)
+
+    def _previous_event(self, instant: datetime) -> datetime | None:
+        # Going backwards looks right before the starting point, but here the
+        # instant itself has to be part of the period.
+        evaluation = Evaluation(instant + datetime.resolution, backwards=True)
+        reach = evaluation.span(self).reach
+        return None if reach is None else evaluation.instant_at(reach)
 
     def value_at(self, instant: datetime) -> bool:
         return lookup_value(self, instant)
